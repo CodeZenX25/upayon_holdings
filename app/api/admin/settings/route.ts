@@ -16,7 +16,7 @@ export async function GET() {
       settings = await SiteSettingsModel.create({
         singletonKey: "default",
         phone: "+880 1339336953",
-        email: "info@upayonholdings.com",
+        email: "upayonbd.com@gmail.com",
         address: "Upayon Group, House-342, Road-5, Avenue 3,Mirpur DOHS, Dhaka 1216",
         whatsapp: "+880 1339336953",
         socialLinks: [

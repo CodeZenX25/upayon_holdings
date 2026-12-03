@@ -1,11 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import {
-  ArrowUpRight,
-  MapPin,
-  MessageCircle,
-} from "lucide-react";
+import type { ReactNode } from "react";
+import { ExternalLink, Mail, MapPin, MessageCircle, Navigation, Phone } from "lucide-react";
 import { ContactForm } from "@/components/contact-form";
+import { siteConfig } from "@/lib/site-config";
 
 export const metadata: Metadata = {
   title: "Contact Us — Visit Our Mirpur DOHS Office",
@@ -14,124 +11,145 @@ export const metadata: Metadata = {
   alternates: { canonical: "/contact" },
 };
 
-const contactItems = [
-  {
-    icon: <MessageCircle size={17} aria-hidden="true" />,
-    title: "Land-share & flat-share",
-    detail: "Explore project opportunities",
-    href: "#enquiry-form",
-  },
-  {
-    icon: <ArrowUpRight size={17} aria-hidden="true" />,
-    title: "Send an enquiry",
-    detail: "Tell us what you are looking for",
-    href: "#enquiry-form",
-  },
-  {
-    icon: <MapPin size={17} aria-hidden="true" />,
-    title: "Find us",
-    detail: "Dhaka, Bangladesh",
-    href: "https://maps.google.com/?q=Dhaka,Bangladesh",
-  },
-];
+const officeAddress = ["House-342, Road-5, Avenue 3,", "Mirpur DOHS, Dhaka 1216, Bangladesh"];
+const openInMapsHref = `https://www.google.com/maps/search/?api=1&query=${siteConfig.geo.lat},${siteConfig.geo.lng}`;
+
+function InfoBlock({
+  icon,
+  title,
+  children,
+}: {
+  icon: ReactNode;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex gap-4 border-b border-navy-900/10 pb-7 last:border-0 last:pb-0">
+      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-purple/10 text-brand-purple">
+        {icon}
+      </span>
+      <div className="min-w-0">
+        <h3 className="text-[19px] font-bold tracking-[-0.01em] text-navy-900">{title}</h3>
+        <div className="mt-1.5 text-[15.5px] leading-relaxed text-slate-600">{children}</div>
+      </div>
+    </div>
+  );
+}
 
 export default function ContactPage() {
   return (
     <>
-      <section className="page-hero page-hero-contact">
+      <section className="bg-white py-16 md:py-24">
         <div className="page-container">
-          <p className="eyebrow eyebrow-light">We&apos;re here to help</p>
-          <h1>Let&apos;s start a conversation.</h1>
-          <p>
-            Ask a question, explore an opportunity, or simply tell us what
-            you&apos;re looking for.
-          </p>
-          <div className="breadcrumb">
-            <Link href="/">Home</Link>
-            <span>/</span>
-            Contact
-          </div>
-        </div>
-      </section>
-
-      <section className="contact-page-section section-padding">
-        <div className="page-container contact-page-grid">
-          <div className="contact-details">
-            <p className="eyebrow">Reach out, your way</p>
-            <h2>We&apos;d love to hear from you.</h2>
-            <p>
-              Share what you have in mind and a member of our team will be in
-              touch to understand how we can help.
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="eyebrow">We&apos;re here to help</p>
+            <h1 className="mt-4 text-[clamp(40px,6vw,68px)] font-extrabold leading-[1.05] tracking-[-0.02em] text-navy-900">
+              Get In Touch
+            </h1>
+            <p className="mt-4 text-[16px] leading-relaxed text-slate-600">
+              Ask about land share, flat share or a site visit. Leave your details
+              and our team will get back to you.
             </p>
-            <div className="contact-methods">
-              {contactItems.map((item) => (
-                <a className="contact-method" href={item.href} key={item.title}>
-                  <span className="contact-method-icon">{item.icon}</span>
-                  <span>
-                    <small>{item.title}</small>
-                    <strong>{item.detail}</strong>
-                  </span>
-                  <ArrowUpRight size={15} aria-hidden="true" />
+          </div>
+
+          <div className="mt-14 grid items-start gap-14 lg:grid-cols-[1.15fr_0.85fr] lg:gap-20">
+            <div id="enquiry-form">
+              <ContactForm />
+            </div>
+
+            <div className="space-y-7 lg:pt-2">
+              <InfoBlock icon={<Mail className="size-5" aria-hidden="true" />} title="Support email">
+                <a
+                  href={`mailto:${siteConfig.email}`}
+                  className="break-all transition-colors hover:text-brand-purple"
+                >
+                  {siteConfig.email}
                 </a>
-              ))}
+              </InfoBlock>
+
+              <InfoBlock icon={<Phone className="size-5" aria-hidden="true" />} title="Phone number">
+                <a href={siteConfig.phoneHref} className="transition-colors hover:text-brand-purple">
+                  {siteConfig.phone}
+                </a>
+                <a
+                  href={siteConfig.whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 flex w-fit items-center gap-1.5 text-[14px] font-semibold text-brand-purple hover:text-navy-900"
+                >
+                  <MessageCircle className="size-4" aria-hidden="true" />
+                  Chat on WhatsApp
+                </a>
+              </InfoBlock>
+
+              <InfoBlock icon={<MapPin className="size-5" aria-hidden="true" />} title="Location">
+                <address className="not-italic">
+                  {officeAddress.map((line) => (
+                    <span key={line} className="block">
+                      {line}
+                    </span>
+                  ))}
+                </address>
+                <a
+                  href={siteConfig.mapDirectionsHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 flex w-fit items-center gap-1.5 text-[14px] font-semibold text-brand-purple hover:text-navy-900"
+                >
+                  <Navigation className="size-4" aria-hidden="true" />
+                  Get directions
+                </a>
+              </InfoBlock>
             </div>
-            <div className="office-note">
-              <span>
-                <MessageCircle size={16} aria-hidden="true" />
-              </span>
-              <p>
-                <strong>What happens next</strong>
-                <br />
-                We&apos;ll review your message and follow up with you about your
-                enquiry.
-              </p>
-            </div>
-            <div className="contact-whatsapp">
-              <MessageCircle size={19} aria-hidden="true" />
-              <div>
-                <strong>Not sure where to start?</strong>
-                <p>A few details are enough to begin the conversation.</p>
-              </div>
-              <a href="#enquiry-form" aria-label="Go to enquiry form">
-                <ArrowUpRight size={16} aria-hidden="true" />
-              </a>
-            </div>
-          </div>
-          <div className="contact-form-panel" id="enquiry-form">
-            <div className="contact-form-heading">
-              <p className="eyebrow">Send us a note</p>
-              <h2>How can we help?</h2>
-              <p>Fields marked with * are required.</p>
-            </div>
-            <ContactForm />
           </div>
         </div>
       </section>
 
-      <section className="contact-map-section">
-        <div className="page-container contact-map-inner">
-          <div className="contact-map-visual" aria-hidden="true">
-            <span className="map-street map-street-one" />
-            <span className="map-street map-street-two" />
-            <span className="map-street map-street-three" />
-            <span className="map-water" />
-            <span className="map-pin">
-              <MapPin size={18} aria-hidden="true" />
-            </span>
-            <span className="map-label">DHAKA, BANGLADESH</span>
-          </div>
-          <div>
-            <p className="eyebrow">Rooted in Dhaka</p>
-            <h2>Local understanding, personal guidance.</h2>
-            <p>
-              Our team works across Dhaka and understands that every
-              neighborhood has its own character. Get in touch to arrange a
-              conversation or discuss a site visit.
-            </p>
-            <Link className="text-link" href="/projects">
-              Explore our project locations{" "}
-              <ArrowUpRight size={15} aria-hidden="true" />
-            </Link>
+      <section className="bg-paper py-16 md:py-20" aria-labelledby="find-us-heading">
+        <div className="page-container">
+          <h2
+            id="find-us-heading"
+            className="text-center text-[clamp(32px,4.5vw,52px)] font-extrabold uppercase tracking-[-0.01em] text-navy-900"
+          >
+            Find Us
+          </h2>
+
+          <div className="relative mt-10 h-[420px] overflow-hidden rounded-3xl shadow-[0_24px_60px_-30px_rgba(17,20,58,0.35)] ring-1 ring-navy-900/10 md:h-[520px]">
+            <iframe
+              title="Upayon Holdings office location on Google Maps"
+              src={siteConfig.mapEmbedSrc}
+              className="size-full border-0"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              allowFullScreen
+            />
+
+            <div className="absolute left-4 top-4 max-w-[calc(100%-2rem)] rounded-2xl bg-white p-5 shadow-xl ring-1 ring-navy-900/5 sm:max-w-xs">
+              <p className="text-[16px] font-bold text-navy-900">Upayon Holdings Ltd.</p>
+              <p className="mt-1 text-[13.5px] leading-snug text-slate-600">
+                {officeAddress.join(" ")}
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <a
+                  href={openInMapsHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-brand-purple px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-navy-900"
+                >
+                  <ExternalLink className="size-3.5" aria-hidden="true" />
+                  Open in Maps
+                </a>
+                <a
+                  href={siteConfig.mapDirectionsHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-brand-purple/30 px-4 py-2 text-[13px] font-semibold text-brand-purple transition-colors hover:bg-brand-purple/10"
+                >
+                  <Navigation className="size-3.5" aria-hidden="true" />
+                  Directions
+                </a>
+              </div>
+            </div>
           </div>
         </div>
       </section>

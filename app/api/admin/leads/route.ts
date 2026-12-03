@@ -13,6 +13,7 @@ export async function GET(request: NextRequest) {
     const search = searchParams.get("search")?.trim() || "";
     const status = searchParams.get("status") || "all";
     const inquiryType = searchParams.get("inquiryType") || "all";
+    const submission = searchParams.get("submission") || "all";
     const isExport = searchParams.get("export") === "true";
     const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
     const limit = Math.max(1, Math.min(500, parseInt(searchParams.get("limit") || "10", 10)));
@@ -25,6 +26,13 @@ export async function GET(request: NextRequest) {
 
     if (inquiryType && inquiryType !== "all") {
       filter.inquiryType = inquiryType;
+    }
+
+    // Older leads have no "submitted" field; they were all submitted.
+    if (submission === "submitted") {
+      filter.submitted = { $ne: false };
+    } else if (submission === "not-submitted") {
+      filter.submitted = false;
     }
 
     if (search) {

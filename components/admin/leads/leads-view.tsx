@@ -50,7 +50,11 @@ export interface LeadData {
   message: string;
   status: "new" | "contacted" | "closed";
   notes: string;
+  /** false = visitor typed into the form but left without submitting. */
+  submitted?: boolean;
+  source?: "contact" | "home";
   createdAt: string;
+  updatedAt?: string;
   project?: {
     _id: string;
     title: string;
@@ -64,6 +68,7 @@ export function LeadsView() {
   const [search, setSearch] = React.useState("");
   const [status, setStatus] = React.useState("all");
   const [inquiryType, setInquiryType] = React.useState("all");
+  const [submission, setSubmission] = React.useState("all");
   const [page, setPage] = React.useState(1);
   const [totalPages, setTotalPages] = React.useState(1);
   const [totalCount, setTotalCount] = React.useState(0);
@@ -88,6 +93,7 @@ export function LeadsView() {
         search,
         status,
         inquiryType,
+        submission,
         page: page.toString(),
         limit: "10",
       });
@@ -103,7 +109,7 @@ export function LeadsView() {
     } finally {
       setLoading(false);
     }
-  }, [search, status, inquiryType, page]);
+  }, [search, status, inquiryType, submission, page]);
 
   React.useEffect(() => {
     fetchLeads();
@@ -189,6 +195,7 @@ export function LeadsView() {
         search,
         status,
         inquiryType,
+        submission,
         export: "true",
       });
       const res = await fetch(`/api/admin/leads?${params.toString()}`);
@@ -210,6 +217,7 @@ export function LeadsView() {
         "Inquiry Type",
         "Project",
         "Status",
+        "Form Submitted",
         "Message",
         "Internal Notes",
         "Submission Date",
@@ -228,6 +236,7 @@ export function LeadsView() {
         escapeCSV(l.inquiryType),
         escapeCSV(l.project?.title || "N/A"),
         escapeCSV(l.status),
+        escapeCSV(l.submitted === false ? "No (left without submitting)" : "Yes"),
         escapeCSV(l.message),
         escapeCSV(l.notes),
         escapeCSV(new Date(l.createdAt).toLocaleString()),
@@ -305,7 +314,7 @@ export function LeadsView() {
       {/* Filter and Search Bar */}
       <Card className="border-border shadow-xs">
         <CardContent className="p-4">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="relative sm:col-span-1">
               <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -347,6 +356,20 @@ export function LeadsView() {
                 <option value="land-share">Land Share</option>
                 <option value="site-visit">Site Visit</option>
                 <option value="general">General Inquiry</option>
+              </Select>
+            </div>
+
+            <div>
+              <Select
+                value={submission}
+                onChange={(e) => {
+                  setSubmission(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="all">Submitted &amp; Not Submitted</option>
+                <option value="submitted">Submitted Only</option>
+                <option value="not-submitted">Not Submitted (left the form)</option>
               </Select>
             </div>
           </div>
@@ -397,7 +420,20 @@ export function LeadsView() {
                 {leads.map((lead) => (
                   <TableRow key={lead._id}>
                     <TableCell>
-                      <div className="font-semibold text-navy-900">{lead.name}</div>
+                      <div className="font-semibold text-navy-900">
+                        {lead.name || (
+                          <span className="italic text-muted-foreground">No name typed</span>
+                        )}
+                      </div>
+                      {lead.submitted === false && (
+                        <Badge
+                          variant="destructive"
+                          className="mt-1 text-[10px]"
+                          title="Visitor typed this into the form but left without submitting"
+                        >
+                          Not submitted
+                        </Badge>
+                      )}
                       {lead.project && (
                         <p className="text-[11px] text-muted-foreground flex items-center gap-1">
                           <Building2 className="size-3 shrink-0" />
@@ -409,7 +445,7 @@ export function LeadsView() {
                       <div className="flex flex-col gap-0.5">
                         <span className="flex items-center gap-1 text-navy-900 font-medium">
                           <Phone className="size-3 text-muted-foreground" />
-                          {lead.phone}
+                          {lead.phone || "—"}
                         </span>
                         {lead.email && (
                           <span className="flex items-center gap-1 text-muted-foreground">
@@ -531,20 +567,35 @@ export function LeadsView() {
             <DialogHeader>
               <div className="flex items-center justify-between pr-6">
                 <DialogTitle className="text-lg font-bold text-navy-900">
-                  {selectedLead.name}
+                  {selectedLead.name || "No name typed"}
                 </DialogTitle>
-                {getStatusBadge(selectedLead.status)}
+                <div className="flex items-center gap-1.5">
+                  {selectedLead.submitted === false && (
+                    <Badge variant="destructive">Not submitted</Badge>
+                  )}
+                  {getStatusBadge(selectedLead.status)}
+                </div>
               </div>
               <DialogDescription>
-                Submitted on {new Date(selectedLead.createdAt).toLocaleString()}
+                {selectedLead.submitted === false
+                  ? `Captured on ${new Date(selectedLead.updatedAt ?? selectedLead.createdAt).toLocaleString()}`
+                  : `Submitted on ${new Date(selectedLead.createdAt).toLocaleString()}`}
+                {selectedLead.source &&
+                  ` · ${selectedLead.source === "home" ? "Home page form" : "Contact page form"}`}
               </DialogDescription>
             </DialogHeader>
 
             <div className="space-y-4 text-sm mt-1">
+              {selectedLead.submitted === false && (
+                <p className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs text-navy-900">
+                  This visitor typed these details into the form but left the page
+                  without pressing submit. The details may be incomplete.
+                </p>
+              )}
               <div className="grid grid-cols-2 gap-3 rounded-lg bg-muted/30 p-3 text-xs border border-border">
                 <div>
                   <span className="text-muted-foreground block font-medium">Phone</span>
-                  <span className="font-semibold text-navy-900">{selectedLead.phone}</span>
+                  <span className="font-semibold text-navy-900">{selectedLead.phone || "N/A"}</span>
                 </div>
                 <div>
                   <span className="text-muted-foreground block font-medium">Email</span>
@@ -569,7 +620,9 @@ export function LeadsView() {
                   Customer Message
                 </span>
                 <p className="rounded-lg border border-border p-3 text-xs leading-relaxed bg-white">
-                  {selectedLead.message}
+                  {selectedLead.message || (
+                    <span className="italic text-muted-foreground">No message typed</span>
+                  )}
                 </p>
               </div>
 

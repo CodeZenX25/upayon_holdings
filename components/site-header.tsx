@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { CalendarDays, Menu, Phone, X } from "lucide-react";
+import { CalendarDays, ChevronDown, Menu, Phone, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { mainNav, siteConfig } from "@/lib/site-config";
 import { BrandLogo } from "@/components/brand-logo";
@@ -13,6 +13,7 @@ export function SiteHeader() {
   const isHome = pathname === "/";
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
@@ -21,7 +22,10 @@ export function SiteHeader() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  useEffect(() => setMenuOpen(false), [pathname]);
+  useEffect(() => {
+    setMenuOpen(false);
+    setOpenDropdown(null);
+  }, [pathname]);
 
   const transparent = isHome && !scrolled && !menuOpen;
 
@@ -50,24 +54,83 @@ export function SiteHeader() {
             aria-label="Main navigation"
             className="hidden items-center gap-1 xl:flex"
           >
-            {mainNav.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={cn(
-                  "whitespace-nowrap rounded-full px-3.5 py-2 text-[14px] font-medium tracking-wide transition-colors",
-                  isActive(link.href)
-                    ? transparent
-                      ? "bg-white/15"
-                      : "bg-brand-purple text-white"
-                    : transparent
-                      ? "text-white/85 hover:bg-white/10 hover:text-white"
-                      : "text-navy-900/75 hover:bg-brand-purple/10 hover:text-brand-purple",
-                )}
-              >
-                {link.label}
-              </Link>
-            ))}
+            {mainNav.map((link) => {
+              const linkClass = cn(
+                "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3.5 py-2 text-[14px] font-medium tracking-wide transition-colors",
+                isActive(link.href)
+                  ? transparent
+                    ? "bg-white/15"
+                    : "bg-brand-purple text-white"
+                  : transparent
+                    ? "text-white/85 hover:bg-white/10 hover:text-white"
+                    : "text-navy-900/75 hover:bg-brand-purple/10 hover:text-brand-purple",
+              );
+
+              if (!link.children) {
+                return (
+                  <Link key={link.href} href={link.href} className={linkClass}>
+                    {link.label}
+                  </Link>
+                );
+              }
+
+              const open = openDropdown === link.href;
+              const menuId = `nav-menu-${link.label.replace(/\s+/g, "-").toLowerCase()}`;
+              return (
+                <div
+                  key={link.href}
+                  className="relative"
+                  onMouseEnter={() => setOpenDropdown(link.href)}
+                  onMouseLeave={() => setOpenDropdown(null)}
+                  onBlur={(event) => {
+                    if (!event.currentTarget.contains(event.relatedTarget)) {
+                      setOpenDropdown(null);
+                    }
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") setOpenDropdown(null);
+                  }}
+                >
+                  <button
+                    type="button"
+                    className={linkClass}
+                    aria-haspopup="true"
+                    aria-expanded={open}
+                    aria-controls={menuId}
+                    onClick={() => setOpenDropdown(open ? null : link.href)}
+                  >
+                    {link.label}
+                    <ChevronDown
+                      className={cn("size-4 transition-transform", open && "rotate-180")}
+                      aria-hidden="true"
+                    />
+                  </button>
+                  <div
+                    id={menuId}
+                    className={cn(
+                      "absolute left-0 top-full pt-2 transition-all duration-200",
+                      open
+                        ? "visible translate-y-0 opacity-100"
+                        : "invisible -translate-y-1 opacity-0",
+                    )}
+                  >
+                    <ul className="min-w-[200px] rounded-2xl bg-white p-2 text-navy-900 shadow-[0_18px_50px_-20px_rgba(17,20,58,0.45)] ring-1 ring-navy-900/5">
+                      {link.children.map((child) => (
+                        <li key={child.href}>
+                          <Link
+                            href={child.href}
+                            onClick={() => setOpenDropdown(null)}
+                            className="block rounded-xl px-4 py-2.5 text-[14px] font-medium text-navy-900/80 transition-colors hover:bg-brand-purple/10 hover:text-brand-purple"
+                          >
+                            {child.label}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              );
+            })}
           </nav>
 
           <div className="hidden items-center gap-4 xl:flex">
@@ -130,19 +193,36 @@ export function SiteHeader() {
         >
           <div className="flex flex-col p-3">
             {mainNav.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                onClick={() => setMenuOpen(false)}
-                className={cn(
-                  "rounded-2xl px-4 py-3 text-[17px] font-semibold",
-                  isActive(link.href)
-                    ? "bg-brand-purple/10 text-brand-purple"
-                    : "text-navy-900 hover:bg-paper",
+              <div key={link.href} className="flex flex-col">
+                <Link
+                  href={link.href}
+                  onClick={() => setMenuOpen(false)}
+                  className={cn(
+                    "rounded-2xl px-4 py-3 text-[17px] font-semibold",
+                    isActive(link.href)
+                      ? "bg-brand-purple/10 text-brand-purple"
+                      : "text-navy-900 hover:bg-paper",
+                  )}
+                >
+                  {link.label}
+                </Link>
+                {link.children && (
+                  <div className="ml-4 flex flex-col border-l-2 border-brand-purple/15 pl-2">
+                    {link.children
+                      .filter((child) => child.href !== link.href)
+                      .map((child) => (
+                        <Link
+                          key={child.href}
+                          href={child.href}
+                          onClick={() => setMenuOpen(false)}
+                          className="rounded-xl px-4 py-2.5 text-[15px] font-medium text-navy-900/75 hover:bg-paper hover:text-brand-purple"
+                        >
+                          {child.label}
+                        </Link>
+                      ))}
+                  </div>
                 )}
-              >
-                {link.label}
-              </Link>
+              </div>
             ))}
             <a
               href={siteConfig.phoneHref}

@@ -49,7 +49,7 @@ interface SiteSettingsData {
 
 const defaultSettings: SiteSettingsData = {
   phone: "+880 1339336953",
-  email: "info@upayonholdings.com",
+  email: "upayonbd.com@gmail.com",
   address: "Upayon Group, House-342, Road-5, Avenue 3, Mirpur DOHS, Dhaka 1216",
   whatsapp: "+880 1339336953",
   socialLinks: [
@@ -232,7 +232,7 @@ export function SettingsView() {
                       onChange={(e) =>
                         setSettings((prev) => ({ ...prev, email: e.target.value }))
                       }
-                      placeholder="info@upayonholdings.com"
+                      placeholder="upayonbd.com@gmail.com"
                     />
                   </div>
                 </div>

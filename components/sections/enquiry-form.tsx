@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { ArrowRight, CheckCircle2, LoaderCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useEnquiryForm } from "@/lib/enquiry-form";
 
 type Status = "idle" | "sending" | "success" | "error";
 
@@ -14,32 +15,18 @@ const labelClass = "block text-[12px] font-bold uppercase tracking-[0.18em] text
 export function EnquiryForm() {
   const [status, setStatus] = useState<Status>("idle");
   const [message, setMessage] = useState("");
+  const { formRef, onInput, submit } = useEnquiryForm("home");
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
-    const data = new FormData(form);
     setStatus("sending");
     setMessage("");
 
     try {
-      const response = await fetch("/api/leads", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: data.get("name"),
-          phone: data.get("phone"),
-          email: data.get("email") || undefined,
-          inquiryType: data.get("inquiryType"),
-          message: data.get("message"),
-        }),
-      });
-      const result = (await response.json().catch(() => ({}))) as { message?: string };
-      if (!response.ok) {
-        throw new Error(result.message ?? "We couldn't send your enquiry. Please try again.");
-      }
+      await submit(form);
       setStatus("success");
-      setMessage(result.message ?? "Thank you! Our team will contact you shortly.");
+      setMessage("Thank you! Our team will contact you shortly.");
       form.reset();
     } catch (error) {
       setStatus("error");
@@ -48,7 +35,16 @@ export function EnquiryForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form ref={formRef} onSubmit={handleSubmit} onInput={onInput} className="space-y-5">
+      {/* Honeypot: hidden from people, often filled in by spam bots. */}
+      <input
+        type="text"
+        name="website"
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        style={{ position: "absolute", left: "-10000px", width: 1, height: 1, overflow: "hidden" }}
+      />
       <div className="grid gap-5 sm:grid-cols-2">
         <label className="block">
           <span className={labelClass}>Name *</span>

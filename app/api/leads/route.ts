@@ -42,7 +42,21 @@ export async function POST(request: Request) {
 
   try {
     await connectToDatabase();
-    await LeadModel.create(parsed.data);
+    const { draftId, ...lead } = parsed.data;
+    if (draftId) {
+      // Turn an earlier "not submitted" draft of this form into the real
+      // submission (or create it), so the admin list shows one entry.
+      await LeadModel.findOneAndUpdate(
+        { draftId },
+        {
+          $set: { ...lead, submitted: true },
+          $setOnInsert: { status: "new", notes: "" },
+        },
+        { upsert: true },
+      );
+    } else {
+      await LeadModel.create(lead);
+    }
 
     return NextResponse.json(
       { message: "Thank you. Our team has received your enquiry." },

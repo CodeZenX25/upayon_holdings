@@ -154,7 +154,7 @@ async function seed(): Promise<void> {
 
     const settingsInput = siteSettingsSchema.parse({
       phone: "+880 2 0000 0000",
-      email: "info@upayonholdings.com",
+      email: "upayonbd.com@gmail.com",
       address: "Dhaka, Bangladesh",
       whatsapp: "+880 2 0000 0000",
       socialLinks: [],

@@ -7,6 +7,7 @@ import mongoose, {
 
 export type InquiryType = "land-share" | "flat-share" | "general" | "site-visit";
 export type LeadStatus = "new" | "contacted" | "closed";
+export type LeadSource = "contact" | "home";
 
 export interface Lead {
   name: string;
@@ -17,12 +18,25 @@ export interface Lead {
   message: string;
   status: LeadStatus;
   notes: string;
+  /** false = visitor typed into the form but left without submitting. */
+  submitted: boolean;
+  /** Which website form the lead came from (when known). */
+  source?: LeadSource;
+  /** Browser-generated ID that links a not-submitted draft to its later submission. */
+  draftId?: string;
+  /** When the "not submitted" email was sent, so it is only sent once. */
+  draftNotifiedAt?: Date;
+}
+
+// Not-submitted drafts may be missing fields the visitor had not typed yet.
+function requiredWhenSubmitted(this: { submitted?: boolean }) {
+  return this.submitted !== false;
 }
 
 const leadSchema = new Schema<Lead>(
   {
-    name: { type: String, required: true, trim: true },
-    phone: { type: String, required: true, trim: true },
+    name: { type: String, required: requiredWhenSubmitted, trim: true },
+    phone: { type: String, required: requiredWhenSubmitted, trim: true },
     email: { type: String, lowercase: true, trim: true },
     project: { type: Schema.Types.ObjectId, ref: "Project" },
     inquiryType: {
@@ -30,7 +44,7 @@ const leadSchema = new Schema<Lead>(
       enum: ["land-share", "flat-share", "general", "site-visit"],
       required: true,
     },
-    message: { type: String, required: true, trim: true },
+    message: { type: String, required: requiredWhenSubmitted, trim: true },
     status: {
       type: String,
       enum: ["new", "contacted", "closed"],
@@ -38,6 +52,10 @@ const leadSchema = new Schema<Lead>(
       index: true,
     },
     notes: { type: String, default: "" },
+    submitted: { type: Boolean, default: true, index: true },
+    source: { type: String, enum: ["contact", "home"] },
+    draftId: { type: String, unique: true, sparse: true },
+    draftNotifiedAt: { type: Date },
   },
   { timestamps: true },
 );

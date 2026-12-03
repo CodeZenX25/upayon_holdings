@@ -2,16 +2,14 @@
 
 import { useState, type FormEvent } from "react";
 import { ArrowUpRight, LoaderCircle } from "lucide-react";
-
-interface SubmissionResponse {
-  message?: string;
-}
+import { useEnquiryForm } from "@/lib/enquiry-form";
 
 export function ContactForm() {
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">(
     "idle",
   );
   const [message, setMessage] = useState("");
+  const { formRef, onInput, submit } = useEnquiryForm("contact");
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -19,33 +17,12 @@ export function ContactForm() {
     setMessage("");
 
     const form = event.currentTarget;
-    const formData = new FormData(form);
-    const payload = {
-      name: formData.get("name"),
-      phone: formData.get("phone"),
-      email: formData.get("email") || undefined,
-      inquiryType: formData.get("inquiryType"),
-      message: formData.get("message"),
-    };
 
     try {
-      const response = await fetch("/api/leads", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const result = (await response.json()) as SubmissionResponse;
-
-      if (!response.ok) {
-        throw new Error(
-          result.message ?? "We couldn't send your message. Please try again.",
-        );
-      }
-
+      await submit(form);
       setStatus("success");
       setMessage(
-        result.message ??
-          "Thank you. Our team has received your enquiry and will be in touch.",
+        "Thank you. Our team has received your enquiry and will be in touch.",
       );
       form.reset();
     } catch (error) {
@@ -59,7 +36,16 @@ export function ContactForm() {
   }
 
   return (
-    <form className="contact-form" onSubmit={handleSubmit}>
+    <form ref={formRef} className="contact-form" onSubmit={handleSubmit} onInput={onInput}>
+      {/* Honeypot: hidden from people, often filled in by spam bots. */}
+      <input
+        type="text"
+        name="website"
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        style={{ position: "absolute", left: "-10000px", width: 1, height: 1, overflow: "hidden" }}
+      />
       <div className="form-grid">
         <label>
           Your name <span aria-hidden="true">*</span>
@@ -91,6 +77,7 @@ export function ContactForm() {
             type="email"
             autoComplete="email"
             placeholder="you@example.com"
+            maxLength={150}
           />
         </label>
         <label>

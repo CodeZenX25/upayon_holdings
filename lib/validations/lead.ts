@@ -16,6 +16,27 @@ export const leadSchema = z.object({
 export type LeadInput = z.infer<typeof leadSchema>;
 
 /** Shape accepted from the public contact/enquiry forms. Unknown keys are stripped. */
-export const publicLeadSchema = leadSchema.omit({ status: true, notes: true });
+export const publicLeadSchema = leadSchema.omit({ status: true, notes: true }).extend({
+  source: z.enum(["contact", "home"]).optional(),
+  /** Links this submission to an earlier not-submitted draft of the same form. */
+  draftId: z.string().uuid().optional(),
+});
 
 export type PublicLeadInput = z.infer<typeof publicLeadSchema>;
+
+/**
+ * A form the visitor started but left without submitting. Everything is
+ * optional because they may not have finished typing; the email is not
+ * format-checked for the same reason.
+ */
+export const leadDraftSchema = z.object({
+  draftId: z.string().uuid(),
+  source: z.enum(["contact", "home"]),
+  name: z.string().trim().max(120).optional(),
+  phone: z.string().trim().max(30).optional(),
+  email: z.string().trim().max(150).optional(),
+  inquiryType: z.enum(["land-share", "flat-share", "general", "site-visit"]).optional(),
+  message: z.string().trim().max(5000).optional(),
+});
+
+export type LeadDraftInput = z.infer<typeof leadDraftSchema>;

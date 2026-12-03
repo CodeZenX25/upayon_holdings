@@ -17,7 +17,7 @@ export type LeadInput = z.infer<typeof leadSchema>;
 
 /** Shape accepted from the public contact/enquiry forms. Unknown keys are stripped. */
 export const publicLeadSchema = leadSchema.omit({ status: true, notes: true }).extend({
-  source: z.enum(["contact", "home"]).optional(),
+  source: z.enum(["contact", "home", "popup", "project"]).optional(),
   /** Links this submission to an earlier not-submitted draft of the same form. */
   draftId: z.string().uuid().optional(),
 });
@@ -31,7 +31,10 @@ export type PublicLeadInput = z.infer<typeof publicLeadSchema>;
  */
 export const leadDraftSchema = z.object({
   draftId: z.string().uuid(),
-  source: z.enum(["contact", "home"]),
+  source: z.enum(["contact", "home", "popup", "project"]),
+  project: objectIdSchema.optional(),
+  /** Project / construction the visitor was looking at, shown in the email. */
+  pageTitle: z.string().trim().max(200).optional(),
   name: z.string().trim().max(120).optional(),
   phone: z.string().trim().max(30).optional(),
   email: z.string().trim().max(150).optional(),

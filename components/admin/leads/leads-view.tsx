@@ -52,7 +52,7 @@ export interface LeadData {
   notes: string;
   /** false = visitor typed into the form but left without submitting. */
   submitted?: boolean;
-  source?: "contact" | "home";
+  source?: "contact" | "home" | "popup" | "project";
   createdAt: string;
   updatedAt?: string;
   project?: {
@@ -581,7 +581,7 @@ export function LeadsView() {
                   ? `Captured on ${new Date(selectedLead.updatedAt ?? selectedLead.createdAt).toLocaleString()}`
                   : `Submitted on ${new Date(selectedLead.createdAt).toLocaleString()}`}
                 {selectedLead.source &&
-                  ` · ${selectedLead.source === "home" ? "Home page form" : "Contact page form"}`}
+                  ` · ${selectedLead.source === "home" ? "Home page form" : selectedLead.source === "popup" ? "Consultation popup" : selectedLead.source === "project" ? "Project page form" : "Contact page form"}`}
               </DialogDescription>
             </DialogHeader>
 

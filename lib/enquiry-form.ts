@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef } from "react";
 
-export type EnquirySource = "contact" | "home";
+export type EnquirySource = "contact" | "home" | "popup" | "project";
 
 interface SubmissionResponse {
   message?: string;
@@ -50,8 +50,27 @@ async function postJson(url: string, body: unknown): Promise<PostResult> {
  * - if the visitor types a phone number or email and then leaves without
  *   submitting, sends what they typed as a "not submitted" lead.
  */
-export function useEnquiryForm(source: EnquirySource) {
+export interface EnquiryFormOptions {
+  /** Linked Project id, saved on the lead. */
+  project?: string;
+  /** What the visitor was looking at (project / construction title), shown in the email. */
+  pageTitle?: string;
+  /** Used when the visitor leaves the message box empty. */
+  defaultMessage?: string;
+}
+
+export function useEnquiryForm(source: EnquirySource, options: EnquiryFormOptions = {}) {
+  const { project, pageTitle, defaultMessage } = options;
   const formRef = useRef<HTMLFormElement>(null);
+
+  /** Message to store: falls back to the default, and names the page when no project is linked. */
+  const composeMessage = useCallback(
+    (typed: string) => {
+      const message = typed || defaultMessage || "";
+      return pageTitle && !project && message ? `[${pageTitle}] ${message}` : message;
+    },
+    [project, pageTitle, defaultMessage],
+  );
   const draftIdRef = useRef("");
   const dirtyRef = useRef(false);
   const busyRef = useRef(false);
@@ -69,9 +88,20 @@ export function useEnquiryForm(source: EnquirySource) {
       dirtyRef.current = false;
       navigator.sendBeacon(
         "/api/leads/draft",
-        new Blob([JSON.stringify({ ...fields, source, draftId: draftIdRef.current })], {
-          type: "application/json",
-        }),
+        new Blob(
+          [
+            JSON.stringify({
+              ...fields,
+              // Only the typed message: a default alone is not worth recording.
+              message: fields.message ? composeMessage(fields.message) : "",
+              source,
+              project,
+              pageTitle,
+              draftId: draftIdRef.current,
+            }),
+          ],
+          { type: "application/json" },
+        ),
       );
     };
     const onVisibilityChange = () => {
@@ -86,7 +116,7 @@ export function useEnquiryForm(source: EnquirySource) {
       // Leaving through an in-site link unmounts the form without a pagehide.
       sendDraft();
     };
-  }, [source]);
+  }, [source, project, pageTitle, composeMessage]);
 
   const onInput = useCallback(() => {
     dirtyRef.current = true;
@@ -95,11 +125,13 @@ export function useEnquiryForm(source: EnquirySource) {
   /** Submits the form. Resolves on success, throws an Error with a user-facing message on failure. */
   const submit = useCallback(
     async (form: HTMLFormElement) => {
-      const { website, email, ...fields } = readFields(form);
+      const { website, email, message, ...fields } = readFields(form);
       const payload = {
         ...fields,
+        message: composeMessage(message),
         email: email || undefined,
         source,
+        project,
         draftId: draftIdRef.current || undefined,
       };
       const isBot = website !== "";
@@ -110,7 +142,7 @@ export function useEnquiryForm(source: EnquirySource) {
         // endpoint, which silently ignores them.
         const [leadResult, emailResult] = await Promise.allSettled([
           isBot ? Promise.resolve<PostResult>({ ok: false, result: {} }) : postJson("/api/leads", payload),
-          postJson("/api/contact", { ...payload, website }),
+          postJson("/api/contact", { ...payload, pageTitle, website }),
         ]);
         const lead = leadResult.status === "fulfilled" ? leadResult.value : null;
         const mail = emailResult.status === "fulfilled" ? emailResult.value : null;
@@ -130,7 +162,7 @@ export function useEnquiryForm(source: EnquirySource) {
         busyRef.current = false;
       }
     },
-    [source],
+    [source, project, pageTitle, composeMessage],
   );
 
   return { formRef, onInput, submit };

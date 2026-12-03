@@ -13,6 +13,8 @@ export interface EnquiryEmail {
   inquiryType?: InquiryType;
   message?: string;
   source: LeadSource;
+  /** Project / construction the visitor was looking at. */
+  pageTitle?: string;
   /** false = the visitor typed into the form but left without submitting. */
   submitted: boolean;
 }
@@ -27,6 +29,8 @@ const INQUIRY_LABELS: Record<InquiryType, string> = {
 const SOURCE_LABELS: Record<LeadSource, string> = {
   contact: "Contact Form",
   home: "Home Page Form",
+  popup: "Free Consultation Popup",
+  project: "Project Page Form",
 };
 
 const LOOKS_LIKE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -46,6 +50,7 @@ function buildEmail(data: EnquiryEmail, time: string) {
   const rows: [string, string][] = [
     ["Status", data.submitted ? "Submitted" : "NOT SUBMITTED — visitor left the page"],
     ["Form", `Upayon Holdings website · ${sourceLabel}`],
+    ...(data.pageTitle ? ([["Project", data.pageTitle]] as [string, string][]) : []),
     ["Name", name],
     ["Email", data.email || "—"],
     ["Phone", data.phone || "—"],
@@ -137,7 +142,7 @@ export async function sendEnquiryEmail(data: EnquiryEmail): Promise<void> {
   });
   const { html, text, name } = buildEmail(data, `${time} (Dhaka)`);
   const visitorName = name.replace(/[\r\n"]+/g, " ");
-  const tag = data.source === "home" ? "Upayon Home Form" : "Upayon Contact Form";
+  const tag = `Upayon ${SOURCE_LABELS[data.source]}`;
 
   await transporter.sendMail({
     // Display name shows the visitor; the address must stay the Gmail account.

@@ -37,7 +37,7 @@ export async function POST(request: Request) {
     return new NextResponse(null, { status: 400 });
   }
 
-  const { draftId, ...fields } = parsed.data;
+  const { draftId, project, ...fields } = parsed.data;
   // Without a phone number or email there is no way to follow up.
   if (!fields.phone && !fields.email) {
     return new NextResponse(null, { status: 204 });
@@ -59,6 +59,7 @@ export async function POST(request: Request) {
             message: fields.message ?? "",
             inquiryType: fields.inquiryType ?? "general",
             source: fields.source,
+            ...(project ? { project } : {}),
           },
           $setOnInsert: { submitted: false, status: "new", notes: "" },
         },

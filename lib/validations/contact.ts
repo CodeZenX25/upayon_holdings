@@ -12,7 +12,9 @@ export const contactMessageSchema = z.object({
     .or(z.literal("").transform(() => undefined)),
   phone: z.string().trim().max(30, "Phone number is too long.").optional(),
   inquiryType: z.enum(["land-share", "flat-share", "general", "site-visit"]).optional(),
-  source: z.enum(["contact", "home"]).default("contact"),
+  source: z.enum(["contact", "home", "popup", "project"]).default("contact"),
+  /** Project / construction the visitor was looking at, shown in the email. */
+  pageTitle: z.string().trim().max(200).optional(),
   message: z
     .string()
     .trim()

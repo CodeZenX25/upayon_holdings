@@ -119,11 +119,7 @@ export default async function ProjectsPage({
               </Link>
             </div>
           )}
-          <div className="project-disclaimer">
-            Project information and imagery are illustrative previews. Contact
-            our team for approved plans, current availability, and verified
-            documents.
-          </div>
+       
         </div>
       </section>
     </>

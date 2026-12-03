@@ -7,7 +7,7 @@ import mongoose, {
 
 export type InquiryType = "land-share" | "flat-share" | "general" | "site-visit";
 export type LeadStatus = "new" | "contacted" | "closed";
-export type LeadSource = "contact" | "home";
+export type LeadSource = "contact" | "home" | "popup" | "project";
 
 export interface Lead {
   name: string;
@@ -53,7 +53,7 @@ const leadSchema = new Schema<Lead>(
     },
     notes: { type: String, default: "" },
     submitted: { type: Boolean, default: true, index: true },
-    source: { type: String, enum: ["contact", "home"] },
+    source: { type: String, enum: ["contact", "home", "popup", "project"] },
     draftId: { type: String, unique: true, sparse: true },
     draftNotifiedAt: { type: Date },
   },

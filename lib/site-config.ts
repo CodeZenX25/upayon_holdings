@@ -9,7 +9,7 @@ export const siteConfig = {
   phoneHref: "tel:+8801339336953",
   email: "upayonbd.com@gmail.com",
   address: "Upayon Group, House-342, Road-5, Avenue 3, Mirpur DOHS, Dhaka 1216",
-  whatsappHref: "https://wa.me/8801339336953",
+  whatsappHref: "https://wa.me/8801812852427",
   /** Office pin (from the Google Maps place link). */
   geo: { lat: 23.8346708, lng: 90.3673277 },
   /**

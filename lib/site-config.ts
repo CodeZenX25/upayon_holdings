@@ -5,7 +5,7 @@
  */
 export const siteConfig = {
   name: "Upayon Holdings",
-  phone: "+880 1339336953",
+  phone: "+880 1812-852427",
   phoneHref: "tel:+8801339336953",
   email: "upayonbd.com@gmail.com",
   address: "Upayon Group, House-342, Road-5, Avenue 3, Mirpur DOHS, Dhaka 1216",

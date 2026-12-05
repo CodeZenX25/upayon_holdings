@@ -15,6 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { MAX_VIDEO_MB, MAX_VIDEO_UPLOAD_BYTES, uploadVideoDirect } from "@/lib/video-upload";
 
 export type ImageUploaderFolder =
   | "projects"
@@ -38,7 +39,7 @@ interface ImageUploaderProps {
 }
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
-const MAX_VIDEO_SIZE = 50 * 1024 * 1024;
+const MAX_VIDEO_SIZE = MAX_VIDEO_UPLOAD_BYTES; // 100MB, uploaded straight to Cloudinary
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/jpg"];
 const ALLOWED_VIDEO_TYPES = ["video/mp4", "video/webm", "video/quicktime"];
 
@@ -54,6 +55,8 @@ export function ImageUploader({
   description,
 }: ImageUploaderProps) {
   const [uploading, setUploading] = React.useState(false);
+  /** Progress of the video being uploaded; null while uploading images. */
+  const [videoProgress, setVideoProgress] = React.useState<{ name: string; percent: number } | null>(null);
   const [dragActive, setDragActive] = React.useState(false);
   const [manualMode, setManualMode] = React.useState(false);
   const [manualInput, setManualInput] = React.useState("");
@@ -67,7 +70,7 @@ export function ImageUploader({
   }, [value]);
 
   const acceptedTypesString = allowVideo
-    ? "image/jpeg,image/png,image/webp,video/mp4,video/webm"
+    ? "image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"
     : "image/jpeg,image/png,image/webp";
 
   // Handle Drag events
@@ -122,7 +125,7 @@ export function ImageUploader({
       if (!isImage && !isVideo) {
         toast.error(
           `"${file.name}" is not supported. Use JPG, PNG, or WEBP${
-            allowVideo ? " (or MP4/WebM)" : ""
+            allowVideo ? " (or MP4/WebM/MOV)" : ""
           }.`
         );
         continue;
@@ -133,32 +136,47 @@ export function ImageUploader({
 
     if (validFiles.length === 0) return;
 
+    const isVideoFile = (f: File) => ALLOWED_VIDEO_TYPES.includes(f.type.toLowerCase());
+    const imageFiles = validFiles.filter((f) => !isVideoFile(f));
+    const videoFiles = validFiles.filter(isVideoFile);
+
     try {
       setUploading(true);
-      const formData = new FormData();
-      formData.append("folder", folder);
+      const uploadedUrls: string[] = [];
 
-      validFiles.forEach((f) => formData.append("files", f));
+      // Images go through our server (WebP conversion).
+      if (imageFiles.length > 0) {
+        const formData = new FormData();
+        formData.append("folder", folder);
+        imageFiles.forEach((f) => formData.append("files", f));
 
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        body: formData,
-      });
+        const res = await fetch("/api/upload", {
+          method: "POST",
+          body: formData,
+        });
 
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || "Failed to upload to Cloudinary");
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.message || "Failed to upload to Cloudinary");
+        }
+        uploadedUrls.push(...(data.urls || (data.url ? [data.url] : [])));
       }
 
-      const uploadedUrls: string[] = data.urls || (data.url ? [data.url] : []);
+      // Videos go straight from the browser to Cloudinary (too big for our
+      // server), one at a time so the progress bar is meaningful.
+      for (const video of videoFiles) {
+        setVideoProgress({ name: video.name, percent: 0 });
+        const url = await uploadVideoDirect(video, folder, (percent) =>
+          setVideoProgress({ name: video.name, percent })
+        );
+        uploadedUrls.push(url);
+      }
 
       if (uploadedUrls.length === 0) {
         throw new Error("No URL returned from server");
       }
 
-      toast.success(
-        `Uploaded ${uploadedUrls.length} file(s) to Cloudinary (auto-converted to WebP)!`
-      );
+      toast.success(`Uploaded ${uploadedUrls.length} file(s) to Cloudinary!`);
 
       if (multiple) {
         onChange([...items, ...uploadedUrls]);
@@ -170,6 +188,7 @@ export function ImageUploader({
       toast.error(err instanceof Error ? err.message : "Upload failed");
     } finally {
       setUploading(false);
+      setVideoProgress(null);
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
       }
@@ -298,9 +317,26 @@ export function ImageUploader({
           {uploading ? (
             <div className="flex flex-col items-center gap-2 py-2">
               <LoaderCircle className="size-8 animate-spin text-primary" />
-              <p className="text-xs font-semibold text-navy-900">
-                Converting to WebP & uploading to Cloudinary...
-              </p>
+              {videoProgress ? (
+                <>
+                  <p className="max-w-full truncate text-xs font-semibold text-navy-900">
+                    Uploading video {videoProgress.name}… {videoProgress.percent}%
+                  </p>
+                  <div className="h-1.5 w-48 overflow-hidden rounded-full bg-muted">
+                    <div
+                      className="h-full rounded-full bg-primary transition-[width] duration-300"
+                      style={{ width: `${videoProgress.percent}%` }}
+                    />
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">
+                    Keep this window open until it finishes.
+                  </p>
+                </>
+              ) : (
+                <p className="text-xs font-semibold text-navy-900">
+                  Converting to WebP & uploading to Cloudinary...
+                </p>
+              )}
               <p className="text-[11px] text-muted-foreground">Folder: upayon/{folder}</p>
             </div>
           ) : (
@@ -317,7 +353,7 @@ export function ImageUploader({
                   Auto WebP
                 </span>
                 <span>• Max 5MB each • JPG, PNG, WEBP</span>
-                {allowVideo && <span>• MP4, WebM</span>}
+                {allowVideo && <span>• Videos: MP4, WebM, MOV up to {MAX_VIDEO_MB}MB</span>}
                 <span className="text-navy-800 font-mono text-[10px]">({folder}/)</span>
               </div>
             </div>

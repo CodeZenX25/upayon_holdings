@@ -7,7 +7,7 @@ import { siteConfig } from "@/lib/site-config";
 export const metadata: Metadata = {
   title: "Contact Us — Visit Our Mirpur DOHS Office",
   description:
-    "Call +880 1339336953 or visit Upayon Holdings at House-342, Road-5, Avenue 3, Mirpur DOHS, Dhaka 1216 to discuss land share, flat share and apartments for sale.",
+    "Call +880 1812-852427 or visit Upayon Holdings at House-342, Road-5, Avenue 3, Mirpur DOHS, Dhaka 1216 to discuss land share, flat share and apartments for sale.",
   alternates: { canonical: "/contact" },
 };
 

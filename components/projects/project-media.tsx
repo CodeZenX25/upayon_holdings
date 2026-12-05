@@ -58,13 +58,27 @@ export function ProjectMedia({ title, images, videos }: ProjectMediaProps) {
   );
 }
 
-function MediaThumb({ item, title, index, sizes }: { item: MediaItem; title: string; index: number; sizes: string }) {
+function MediaThumb({
+  item,
+  title,
+  index,
+  sizes,
+  priority = false,
+}: {
+  item: MediaItem;
+  title: string;
+  index: number;
+  sizes: string;
+  /** Load immediately (first, above-the-fold image). */
+  priority?: boolean;
+}) {
   return item.kind === "image" ? (
     <Image
       src={item.src}
       alt={item.caption ?? `${title} photo ${index + 1}`}
       fill
       sizes={sizes}
+      priority={priority}
       draggable={false}
       className="object-cover transition duration-700 group-hover:scale-105"
     />
@@ -127,7 +141,7 @@ export function MediaSlider({ title, items }: { title: string; items: MediaItem[
               single ? "w-full" : "w-[86%] sm:w-[70%] md:w-[calc(50%-8px)]",
             )}
           >
-            <MediaThumb item={item} title={title} index={i} sizes="(min-width: 768px) 420px, 86vw" />
+            <MediaThumb item={item} title={title} index={i} sizes="(min-width: 768px) 420px, 86vw" priority={i === 0} />
             {item.kind === "image" && (
               <span className="absolute right-3 top-3 grid size-10 place-items-center rounded-full bg-white/90 text-navy-900 opacity-0 shadow transition group-hover:opacity-100">
                 <Expand className="size-4" aria-hidden="true" />

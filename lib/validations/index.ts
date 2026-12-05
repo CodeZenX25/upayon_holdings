@@ -18,5 +18,7 @@ export { testimonialSchema } from "./testimonial";
 export type { TestimonialInput } from "./testimonial";
 export { validationErrorBody } from "./errors";
 export type { ValidationIssue } from "./errors";
+export { videoUploadSignSchema } from "./upload";
+export type { VideoUploadSignInput } from "./upload";
 export { loginSchema } from "./auth";
 export type { LoginInput } from "./auth";

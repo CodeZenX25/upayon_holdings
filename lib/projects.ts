@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { revalidatePath } from "next/cache";
 import { connectToDatabase } from "@/lib/db";
 import {
@@ -106,7 +107,8 @@ function toView(doc: ProjectLean): ProjectView {
   };
 }
 
-export async function getProjects(limit?: number): Promise<ProjectView[]> {
+// cache(): metadata + page (and related cards) share one DB query per request.
+export const getProjects = cache(async (limit?: number): Promise<ProjectView[]> => {
   try {
     await connectToDatabase();
     const query = ProjectModel.find().sort({ order: 1, createdAt: -1 });
@@ -117,9 +119,9 @@ export async function getProjects(limit?: number): Promise<ProjectView[]> {
     console.error("Failed to load projects:", error);
     return [];
   }
-}
+});
 
-export async function getProjectBySlug(slug: string): Promise<ProjectView | null> {
+export const getProjectBySlug = cache(async (slug: string): Promise<ProjectView | null> => {
   try {
     await connectToDatabase();
     const doc = await ProjectModel.findOne({ slug }).lean<ProjectLean>();
@@ -128,7 +130,7 @@ export async function getProjectBySlug(slug: string): Promise<ProjectView | null
     console.error("Failed to load project:", error);
     return null;
   }
-}
+});
 
 export function revalidateProjectPages() {
   revalidatePath("/");

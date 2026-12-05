@@ -150,6 +150,50 @@ export async function uploadToCloudinary(
   });
 }
 
+/** Largest video accepted (Cloudinary's per-video limit on the free plan). */
+export const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
+export const VIDEO_FORMATS = "mp4,webm,mov";
+
+export interface SignedVideoUpload {
+  cloudName: string;
+  apiKey: string;
+  timestamp: number;
+  signature: string;
+  folder: string;
+  allowedFormats: string;
+}
+
+/**
+ * Signs a direct browser-to-Cloudinary video upload. Videos skip our server
+ * because hosting platforms cap request bodies far below 100MB. The signature
+ * locks the folder and formats, and Cloudinary rejects it after one hour.
+ */
+export function signVideoUpload(folder: CloudinaryFolder): SignedVideoUpload {
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+  const apiKey = process.env.CLOUDINARY_API_KEY;
+  const apiSecret = process.env.CLOUDINARY_API_SECRET;
+  if (!cloudName || !apiKey || !apiSecret) {
+    throw new Error(
+      "Cloudinary credentials are not configured. Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET in your environment."
+    );
+  }
+
+  const timestamp = Math.round(Date.now() / 1000);
+  const targetFolder = `upayon/${folder}`;
+  const signature = cloudinary.utils.api_sign_request(
+    { timestamp, folder: targetFolder, allowed_formats: VIDEO_FORMATS },
+    apiSecret
+  );
+  return {
+    cloudName,
+    apiKey,
+    timestamp,
+    signature,
+    folder: targetFolder,
+    allowedFormats: VIDEO_FORMATS,
+  };
+}
+
 /**
  * Deletes an asset from Cloudinary given a full Cloudinary URL or publicId.
  */

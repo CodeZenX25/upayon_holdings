@@ -5,10 +5,11 @@ import {
   deleteFromCloudinary,
   type CloudinaryFolder,
   isConfigured,
+  MAX_VIDEO_BYTES,
 } from "@/lib/cloudinary";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB in bytes
-const MAX_VIDEO_SIZE = 50 * 1024 * 1024;
+const MAX_VIDEO_SIZE = MAX_VIDEO_BYTES;
 const MAX_PDF_SIZE = 20 * 1024 * 1024;
 const PDF_TYPE = "application/pdf";
 

@@ -1200,7 +1200,7 @@ export function ProjectDialog({
               <div className="border-t border-border pt-4">
                 <ImageUploader
                   label="Project Videos"
-                  description="Walkthroughs or drone footage (MP4/WebM), uploaded to Cloudinary"
+                  description="Walkthroughs or drone footage (MP4/WebM/MOV, up to 100MB each), uploaded to Cloudinary"
                   folder="projects"
                   multiple
                   allowVideo

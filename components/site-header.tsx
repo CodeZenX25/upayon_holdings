@@ -37,10 +37,13 @@ export function SiteHeader() {
   return (
     <>
       {!isHome && <div aria-hidden="true" className="h-[88px]" />}
-      <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 md:px-6">
+      {/* pointer-events-none: the closed mobile menu still takes up space inside
+          this fixed header, so the header itself must not catch taps meant for
+          the page underneath. The bar and the open menu opt back in. */}
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-50 px-3 pt-3 md:px-6">
         <div
           className={cn(
-            "mx-auto flex h-[68px] max-w-[1320px] items-center justify-between gap-4 rounded-full px-4 transition-all duration-500 md:px-6",
+            "pointer-events-auto mx-auto flex h-[68px] max-w-[1320px] items-center justify-between gap-4 rounded-full px-4 transition-all duration-500 md:px-6",
             transparent
               ? "bg-white/5 text-white ring-1 ring-white/15 backdrop-blur-md"
               : "bg-white/90 text-navy-900 shadow-[0_12px_40px_-18px_rgba(17,20,58,0.35)] ring-1 ring-navy-900/5 backdrop-blur-xl",

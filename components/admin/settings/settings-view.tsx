@@ -48,10 +48,10 @@ interface SiteSettingsData {
 }
 
 const defaultSettings: SiteSettingsData = {
-  phone: "+880 1339336953",
+  phone: "+880 1812-852427",
   email: "upayonbd.com@gmail.com",
   address: "Upayon Group, House-342, Road-5, Avenue 3, Mirpur DOHS, Dhaka 1216",
-  whatsapp: "+880 1339336953",
+  whatsapp: "+880 1812-852427",
   socialLinks: [
     { platform: "Facebook", url: "https://facebook.com/upayonholdings" },
     { platform: "LinkedIn", url: "https://linkedin.com/company/upayonholdings" },
